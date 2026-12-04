@@ -33,14 +33,28 @@ public abstract class LevelRendererMixin {
         CameraRenderState camera = renderState.cameraRenderState;
         Vec3 cameraPosition = camera.pos;
         Vec3 cameraForward = Vec3.directionFromRotation(camera.xRot, camera.yRot).normalize();
-        Creeper ghost = GhostTracerClient.findNearestGhost(client, cameraForward);
-        if (ghost == null) {
+        var ghosts = GhostTracerClient.findGhosts(client, cameraForward);
+        if (ghosts.isEmpty()) {
             return;
         }
 
-        Vec3 start = cameraForward.scale(0.5);
-        Vec3 end = ghost.getEyePosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(false))
-                .subtract(cameraPosition);
+        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        for (int rank = 0; rank < ghosts.size(); rank++) {
+            Creeper ghost = ghosts.get(rank);
+            Vec3 start = cameraForward.scale(0.5);
+            Vec3 end = ghost.getEyePosition(partialTick).subtract(cameraPosition);
+            submitTracer(client, collector, cameraForward, start, end, GhostTracerClient.getLineColor(rank));
+        }
+    }
+
+    private static void submitTracer(
+            Minecraft client,
+            SubmitNodeCollector collector,
+            Vec3 cameraForward,
+            Vec3 start,
+            Vec3 end,
+            int color
+    ) {
         Vec3 lineDirection = end.subtract(start).normalize();
         Vec3 side = lineDirection.cross(cameraForward);
         if (side.lengthSqr() < 1.0e-8) {
@@ -59,8 +73,6 @@ public abstract class LevelRendererMixin {
         double endHalfWidth = Math.max(0.001, Math.max(0.1, end.dot(cameraForward)) * pixelScale);
         Vec3 startOffset = side.scale(startHalfWidth);
         Vec3 endOffset = side.scale(endHalfWidth);
-        int color = GhostTracerClient.getLineColor();
-
         collector.submitCustomGeometry(new PoseStack(), RenderTypes.debugQuads(), (pose, vertices) -> {
             addVertex(vertices, pose, start.subtract(startOffset), color);
             addVertex(vertices, pose, end.subtract(endOffset), color);
