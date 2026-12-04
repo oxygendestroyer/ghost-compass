@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import com.mojang.brigadier.arguments.StringArgumentType;
 
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.Properties;
 
 public final class GhostCompassClient implements ClientModInitializer {
     private static final double SEARCH_RADIUS = 512.0;
+    private static final double VIEW_ANGLE_WEIGHT = 3.0;
     private static final int DEFAULT_LINE_COLOR = 0xFF40E8FF;
     private static final float DEFAULT_LINE_WIDTH_PIXELS = 3.0F;
     private static final double DEFAULT_MAX_VERTICAL_DIFFERENCE = 4.0;
@@ -56,15 +58,17 @@ public final class GhostCompassClient implements ClientModInitializer {
                                         ))))));
     }
 
-    public static Creeper findNearestGhost(Minecraft client) {
+    public static Creeper findNearestGhost(Minecraft client, Vec3 viewDirection) {
         if (client.player == null || client.level == null || !isInDwarvenMines(client)) {
             return null;
         }
 
         var player = client.player;
+        Vec3 playerEye = player.getEyePosition();
+        Vec3 normalizedView = viewDirection.normalize();
         AABB searchArea = player.getBoundingBox().inflate(SEARCH_RADIUS);
         Creeper nearest = null;
-        double nearestDistanceSquared = Double.POSITIVE_INFINITY;
+        double nearestScore = Double.POSITIVE_INFINITY;
 
         for (Creeper creeper : client.level.getEntitiesOfClass(
                 Creeper.class,
@@ -74,9 +78,15 @@ public final class GhostCompassClient implements ClientModInitializer {
                         && Math.abs(candidate.getY() - player.getY()) < maxVerticalDifference
         )) {
             double distanceSquared = player.distanceToSqr(creeper);
-            if (distanceSquared < nearestDistanceSquared) {
+            Vec3 toGhost = creeper.getEyePosition(1.0F).subtract(playerEye);
+            double alignment = toGhost.lengthSqr() < 1.0e-8
+                    ? 1.0
+                    : Math.clamp(normalizedView.dot(toGhost.normalize()), -1.0, 1.0);
+            double offViewPenalty = (1.0 - alignment) * 0.5;
+            double score = distanceSquared * (1.0 + VIEW_ANGLE_WEIGHT * offViewPenalty);
+            if (score < nearestScore) {
                 nearest = creeper;
-                nearestDistanceSquared = distanceSquared;
+                nearestScore = score;
             }
         }
 

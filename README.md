@@ -12,7 +12,7 @@ Install the resulting JAR in the instance's `mods` folder. Fabric Loader and Fab
 
 - The feature is active only when the Hypixel tab list reports `Area: Dwarven Mines`.
 - The tracer is rendered in world space and remains visible through blocks.
-- The nearest Ghost is selected by distance from the player's position.
+- Ghost selection uses distance with a view-angle preference, so ghosts in front are usually chosen first; ghosts behind the player remain eligible when they score better.
 - Type `/ghostcompass` in chat or click the Mod Menu config button to open the settings screen.
 - Change the line color, screen-space width (1–8 px), and maximum vertical distance from the settings screen. Values are saved to `config/ghost-compass.properties`.
 - The chat commands `/ghostcompass color #40E8FF` and `/ghostcompass color` remain available as quick color controls.

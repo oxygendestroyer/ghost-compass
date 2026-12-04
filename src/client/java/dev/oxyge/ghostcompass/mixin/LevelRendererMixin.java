@@ -30,14 +30,14 @@ public abstract class LevelRendererMixin {
             return;
         }
 
-        Creeper ghost = GhostCompassClient.findNearestGhost(client);
+        CameraRenderState camera = renderState.cameraRenderState;
+        Vec3 cameraPosition = camera.pos;
+        Vec3 cameraForward = Vec3.directionFromRotation(camera.xRot, camera.yRot).normalize();
+        Creeper ghost = GhostCompassClient.findNearestGhost(client, cameraForward);
         if (ghost == null) {
             return;
         }
 
-        CameraRenderState camera = renderState.cameraRenderState;
-        Vec3 cameraPosition = camera.pos;
-        Vec3 cameraForward = Vec3.directionFromRotation(camera.xRot, camera.yRot).normalize();
         Vec3 start = cameraForward.scale(0.5);
         Vec3 end = ghost.getEyePosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(false))
                 .subtract(cameraPosition);
