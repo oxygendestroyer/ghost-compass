@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Ghost Compass",
   "description": "Configurable tracer to the nearest Dwarven Mines Ghost.",
-  "authors": ["Ghost Compass contributors"],
+  "authors": ["kbalt"],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
