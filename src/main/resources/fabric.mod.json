@@ -3,6 +3,7 @@
   "id": "ghost_tracer",
   "version": "${version}",
   "name": "Ghost Tracer",
+  "icon": "assets/ghost_tracer/icon.png",
   "description": "Configurable tracer to the nearest Dwarven Mines Ghost.",
   "authors": ["kbalt"],
   "license": "GPL-3.0-only",
