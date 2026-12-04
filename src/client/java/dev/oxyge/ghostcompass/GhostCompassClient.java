@@ -87,7 +87,10 @@ public final class GhostCompassClient implements ClientModInitializer {
     }
 
     private static boolean isInDwarvenMines(Minecraft client) {
-        for (PlayerInfo info : client.gui.getTabList().getPlayerInfos()) {
+        if (client.getConnection() == null) {
+            return false;
+        }
+        for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
             if (info == null || info.getTabListDisplayName() == null) {
                 continue;
             }
