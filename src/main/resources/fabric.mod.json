@@ -3,7 +3,7 @@
   "id": "ghost_compass",
   "version": "${version}",
   "name": "Ghost Compass",
-  "description": "Draws a HUD line toward the nearest Dwarven Mines ghost.",
+  "description": "Draws a stable, constant-width 3D tracer toward the nearest Dwarven Mines ghost.",
   "authors": ["Ghost Compass contributors"],
   "license": "MIT",
   "environment": "client",
