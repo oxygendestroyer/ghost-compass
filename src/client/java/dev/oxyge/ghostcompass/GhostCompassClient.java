@@ -3,6 +3,7 @@ package dev.oxyge.ghostcompass;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -20,22 +21,35 @@ import java.util.Properties;
 
 public final class GhostCompassClient implements ClientModInitializer {
     private static final double SEARCH_RADIUS = 512.0;
-    private static final double VIEW_ANGLE_WEIGHT = 3.0;
     private static final int DEFAULT_LINE_COLOR = 0xFF40E8FF;
     private static final float DEFAULT_LINE_WIDTH_PIXELS = 3.0F;
     private static final double DEFAULT_MAX_VERTICAL_DIFFERENCE = 4.0;
+    private static final double DEFAULT_VIEW_ANGLE_WEIGHT = 3.0;
     private static final float MIN_LINE_WIDTH_PIXELS = 1.0F;
     private static final float MAX_LINE_WIDTH_PIXELS = 8.0F;
     private static final double MIN_MAX_VERTICAL_DIFFERENCE = 0.5;
     private static final double MAX_MAX_VERTICAL_DIFFERENCE = 10.0;
+    private static final double MIN_VIEW_ANGLE_WEIGHT = 0.0;
+    private static final double MAX_VIEW_ANGLE_WEIGHT = 6.0;
     private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-compass.properties");
     private static volatile int lineColor = DEFAULT_LINE_COLOR;
     private static volatile float lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
     private static volatile double maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
+    private static volatile double viewAngleWeight = DEFAULT_VIEW_ANGLE_WEIGHT;
 
     @Override
     public void onInitializeClient() {
         loadSettings();
+        ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
+            String normalized = command.startsWith("/") ? command.substring(1) : command;
+            if (!normalized.trim().equalsIgnoreCase("ghostcompass")) {
+                return true;
+            }
+
+            Minecraft client = Minecraft.getInstance();
+            client.setScreen(new GhostCompassSettingsScreen(client.screen));
+            return false;
+        });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("ghostcompass")
                         .executes(context -> {
@@ -83,7 +97,7 @@ public final class GhostCompassClient implements ClientModInitializer {
                     ? 1.0
                     : Math.clamp(normalizedView.dot(toGhost.normalize()), -1.0, 1.0);
             double offViewPenalty = (1.0 - alignment) * 0.5;
-            double score = distanceSquared * (1.0 + VIEW_ANGLE_WEIGHT * offViewPenalty);
+            double score = distanceSquared * (1.0 + viewAngleWeight * offViewPenalty);
             if (score < nearestScore) {
                 nearest = creeper;
                 nearestScore = score;
@@ -103,6 +117,10 @@ public final class GhostCompassClient implements ClientModInitializer {
 
     public static double getMaxVerticalDifference() {
         return maxVerticalDifference;
+    }
+
+    public static double getViewAngleWeight() {
+        return viewAngleWeight;
     }
 
     public static String formatLineColor() {
@@ -130,6 +148,11 @@ public final class GhostCompassClient implements ClientModInitializer {
 
     public static boolean setMaxVerticalDifference(double value) {
         maxVerticalDifference = Math.clamp(value, MIN_MAX_VERTICAL_DIFFERENCE, MAX_MAX_VERTICAL_DIFFERENCE);
+        return saveSettings();
+    }
+
+    public static boolean setViewAngleWeight(double value) {
+        viewAngleWeight = Math.clamp(value, MIN_VIEW_ANGLE_WEIGHT, MAX_VIEW_ANGLE_WEIGHT);
         return saveSettings();
     }
 
@@ -171,10 +194,17 @@ public final class GhostCompassClient implements ClientModInitializer {
                     MIN_MAX_VERTICAL_DIFFERENCE,
                     MAX_MAX_VERTICAL_DIFFERENCE
             );
+            viewAngleWeight = parseDouble(
+                    properties.getProperty("viewAngleWeight"),
+                    DEFAULT_VIEW_ANGLE_WEIGHT,
+                    MIN_VIEW_ANGLE_WEIGHT,
+                    MAX_VIEW_ANGLE_WEIGHT
+            );
         } catch (IOException ignored) {
             lineColor = DEFAULT_LINE_COLOR;
             lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
             maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
+            viewAngleWeight = DEFAULT_VIEW_ANGLE_WEIGHT;
         }
     }
 
@@ -199,6 +229,7 @@ public final class GhostCompassClient implements ClientModInitializer {
         properties.setProperty("lineColor", formatLineColor());
         properties.setProperty("lineWidthPixels", Float.toString(lineWidthPixels));
         properties.setProperty("maxVerticalDifference", Double.toString(maxVerticalDifference));
+        properties.setProperty("viewAngleWeight", Double.toString(viewAngleWeight));
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
             try (var writer = Files.newBufferedWriter(CONFIG_FILE)) {
