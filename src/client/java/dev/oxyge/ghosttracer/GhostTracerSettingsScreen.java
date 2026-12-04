@@ -1,4 +1,4 @@
-package dev.oxyge.ghostcompass;
+package dev.oxyge.ghosttracer;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
 
-public final class GhostCompassSettingsScreen extends Screen {
+public final class GhostTracerSettingsScreen extends Screen {
     private static final float WIDTH_STEP = 0.5F;
     private static final double HEIGHT_STEP = 0.5;
     private static final double ANGLE_WEIGHT_STEP = 0.5;
@@ -19,7 +19,7 @@ public final class GhostCompassSettingsScreen extends Screen {
     private EditBox yDifferenceInput;
     private EditBox angleWeightInput;
 
-    public GhostCompassSettingsScreen(Screen parent) {
+    public GhostTracerSettingsScreen(Screen parent) {
         super(Component.literal("Ghost Tracer Settings"));
         this.parent = parent;
     }
@@ -32,10 +32,10 @@ public final class GhostCompassSettingsScreen extends Screen {
         ));
         colorInput.setMaxLength(7);
         colorInput.setHint(Component.literal("#RRGGBB"));
-        colorInput.setValue(GhostCompassClient.formatLineColor());
+        colorInput.setValue(GhostTracerClient.formatLineColor());
         colorInput.setResponder(value -> {
-            if (GhostCompassClient.isValidLineColorHex(value)) {
-                GhostCompassClient.setLineColorHex(value);
+            if (GhostTracerClient.isValidLineColorHex(value)) {
+                GhostTracerClient.setLineColorHex(value);
             }
         });
 
@@ -47,7 +47,7 @@ public final class GhostCompassSettingsScreen extends Screen {
         lineWidthInput.setResponder(value -> {
             Double parsed = parseNumber(value);
             if (parsed != null && parsed >= 1.0 && parsed <= 8.0) {
-                GhostCompassClient.setLineWidthPixels(parsed.floatValue());
+                GhostTracerClient.setLineWidthPixels(parsed.floatValue());
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustLineWidth(-WIDTH_STEP))
@@ -63,7 +63,7 @@ public final class GhostCompassSettingsScreen extends Screen {
         yDifferenceInput.setResponder(value -> {
             Double parsed = parseNumber(value);
             if (parsed != null && parsed >= 0.5 && parsed <= 10.0) {
-                GhostCompassClient.setMaxVerticalDifference(parsed);
+                GhostTracerClient.setMaxVerticalDifference(parsed);
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustYDifference(-HEIGHT_STEP))
@@ -79,7 +79,7 @@ public final class GhostCompassSettingsScreen extends Screen {
         angleWeightInput.setResponder(value -> {
             Double parsed = parseNumber(value);
             if (parsed != null && parsed >= 0.0 && parsed <= 6.0) {
-                GhostCompassClient.setViewAngleWeight(parsed);
+                GhostTracerClient.setViewAngleWeight(parsed);
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustAngleWeight(-ANGLE_WEIGHT_STEP))
@@ -94,17 +94,17 @@ public final class GhostCompassSettingsScreen extends Screen {
     }
 
     private void adjustLineWidth(float amount) {
-        GhostCompassClient.setLineWidthPixels(GhostCompassClient.getLineWidthPixels() + amount);
+        GhostTracerClient.setLineWidthPixels(GhostTracerClient.getLineWidthPixels() + amount);
         setLineWidthInputValue();
     }
 
     private void adjustYDifference(double amount) {
-        GhostCompassClient.setMaxVerticalDifference(GhostCompassClient.getMaxVerticalDifference() + amount);
+        GhostTracerClient.setMaxVerticalDifference(GhostTracerClient.getMaxVerticalDifference() + amount);
         setYDifferenceInputValue();
     }
 
     private void adjustAngleWeight(double amount) {
-        GhostCompassClient.setViewAngleWeight(GhostCompassClient.getViewAngleWeight() + amount);
+        GhostTracerClient.setViewAngleWeight(GhostTracerClient.getViewAngleWeight() + amount);
         setAngleWeightInputValue();
     }
 
@@ -118,15 +118,15 @@ public final class GhostCompassSettingsScreen extends Screen {
     }
 
     private void setLineWidthInputValue() {
-        lineWidthInput.setValue(String.format(Locale.ROOT, "%.1f", GhostCompassClient.getLineWidthPixels()));
+        lineWidthInput.setValue(String.format(Locale.ROOT, "%.1f", GhostTracerClient.getLineWidthPixels()));
     }
 
     private void setYDifferenceInputValue() {
-        yDifferenceInput.setValue(String.format(Locale.ROOT, "%.1f", GhostCompassClient.getMaxVerticalDifference()));
+        yDifferenceInput.setValue(String.format(Locale.ROOT, "%.1f", GhostTracerClient.getMaxVerticalDifference()));
     }
 
     private void setAngleWeightInputValue() {
-        angleWeightInput.setValue(String.format(Locale.ROOT, "%.1f", GhostCompassClient.getViewAngleWeight()));
+        angleWeightInput.setValue(String.format(Locale.ROOT, "%.1f", GhostTracerClient.getViewAngleWeight()));
     }
 
     @Override
@@ -135,7 +135,7 @@ public final class GhostCompassSettingsScreen extends Screen {
 
         int center = width / 2;
         graphics.centeredText(font, Component.literal("Line color"), center, 53, 0xFFFFFFFF);
-        graphics.fill(center + 56, 71, center + 76, 91, GhostCompassClient.getLineColor());
+        graphics.fill(center + 56, 71, center + 76, 91, GhostTracerClient.getLineColor());
         graphics.outline(center + 55, 70, 22, 22, 0xFFFFFFFF);
 
         graphics.centeredText(font, Component.literal("Line width (px)"), center, 115, 0xFFFFFFFF);

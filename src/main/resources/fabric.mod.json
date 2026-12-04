@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "id": "ghost_compass",
+  "id": "ghost_tracer",
   "version": "${version}",
   "name": "Ghost Tracer",
   "description": "Configurable tracer to the nearest Dwarven Mines Ghost.",
   "authors": ["kbalt"],
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.oxyge.ghostcompass.GhostCompassClient"],
-    "modmenu": ["dev.oxyge.ghostcompass.GhostCompassModMenu"]
+    "client": ["dev.oxyge.ghosttracer.GhostTracerClient"],
+    "modmenu": ["dev.oxyge.ghosttracer.GhostTracerModMenu"]
   },
-  "mixins": ["ghost_compass.mixins.json"],
+  "mixins": ["ghost_tracer.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.2",
     "fabric-api": "*",

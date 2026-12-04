@@ -1,4 +1,4 @@
-package dev.oxyge.ghostcompass;
+package dev.oxyge.ghosttracer;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -19,7 +19,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Properties;
 
-public final class GhostCompassClient implements ClientModInitializer {
+public final class GhostTracerClient implements ClientModInitializer {
     private static final double SEARCH_RADIUS = 512.0;
     private static final int DEFAULT_LINE_COLOR = 0xFF40E8FF;
     private static final float DEFAULT_LINE_WIDTH_PIXELS = 3.0F;
@@ -31,7 +31,8 @@ public final class GhostCompassClient implements ClientModInitializer {
     private static final double MAX_MAX_VERTICAL_DIFFERENCE = 10.0;
     private static final double MIN_VIEW_ANGLE_WEIGHT = 0.0;
     private static final double MAX_VIEW_ANGLE_WEIGHT = 6.0;
-    private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-compass.properties");
+    private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-tracer.properties");
+    private static final Path LEGACY_CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-compass.properties");
     private static volatile int lineColor = DEFAULT_LINE_COLOR;
     private static volatile float lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
     private static volatile double maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
@@ -42,26 +43,26 @@ public final class GhostCompassClient implements ClientModInitializer {
         loadSettings();
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
             String normalized = command.startsWith("/") ? command.substring(1) : command;
-            if (!normalized.trim().equalsIgnoreCase("ghostcompass")) {
+            if (!normalized.trim().equalsIgnoreCase("ghosttracer")) {
                 return true;
             }
 
             Minecraft client = Minecraft.getInstance();
-            client.execute(() -> client.setScreen(new GhostCompassSettingsScreen(null)));
+            client.execute(() -> client.setScreen(new GhostTracerSettingsScreen(null)));
             return false;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-                dispatcher.register(ClientCommands.literal("ghostcompass")
+                dispatcher.register(ClientCommands.literal("ghosttracer")
                         .executes(context -> {
                             Minecraft client = context.getSource().getClient();
-                            client.execute(() -> client.setScreen(new GhostCompassSettingsScreen(null)));
+                            client.execute(() -> client.setScreen(new GhostTracerSettingsScreen(null)));
                             return 1;
                         })
                         .then(ClientCommands.literal("color")
                                 .executes(context -> {
                                     context.getSource().sendFeedback(Component.literal(
                                             "Ghost Tracer line color: #" + formatColor(lineColor)
-                                                    + " (change with /ghostcompass color #RRGGBB)"
+                                                    + " (change with /ghosttracer color #RRGGBB)"
                                     ));
                                     return 1;
                                 })
@@ -158,7 +159,7 @@ public final class GhostCompassClient implements ClientModInitializer {
 
     private static int setLineColor(net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source, String input) {
         if (!isValidLineColorHex(input)) {
-            source.sendError(Component.literal("Use a six-digit RGB color, for example /ghostcompass color #40E8FF"));
+            source.sendError(Component.literal("Use a six-digit RGB color, for example /ghosttracer color #40E8FF"));
             return 0;
         }
         if (!setLineColorHex(input)) {
@@ -170,12 +171,13 @@ public final class GhostCompassClient implements ClientModInitializer {
     }
 
     private static void loadSettings() {
-        if (!Files.exists(CONFIG_FILE)) {
+        Path settingsFile = Files.exists(CONFIG_FILE) ? CONFIG_FILE : LEGACY_CONFIG_FILE;
+        if (!Files.exists(settingsFile)) {
             return;
         }
         try {
             Properties properties = new Properties();
-            try (var reader = Files.newBufferedReader(CONFIG_FILE)) {
+            try (var reader = Files.newBufferedReader(settingsFile)) {
                 properties.load(reader);
             }
             String hex = properties.getProperty("lineColor", "").trim().replace("#", "");

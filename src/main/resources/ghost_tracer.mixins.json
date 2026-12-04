@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "dev.oxyge.ghostcompass.mixin",
+  "package": "dev.oxyge.ghosttracer.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "LevelRendererMixin"

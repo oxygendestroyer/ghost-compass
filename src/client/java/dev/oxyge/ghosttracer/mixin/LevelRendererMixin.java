@@ -1,6 +1,6 @@
-package dev.oxyge.ghostcompass.mixin;
+package dev.oxyge.ghosttracer.mixin;
 
-import dev.oxyge.ghostcompass.GhostCompassClient;
+import dev.oxyge.ghosttracer.GhostTracerClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -33,7 +33,7 @@ public abstract class LevelRendererMixin {
         CameraRenderState camera = renderState.cameraRenderState;
         Vec3 cameraPosition = camera.pos;
         Vec3 cameraForward = Vec3.directionFromRotation(camera.xRot, camera.yRot).normalize();
-        Creeper ghost = GhostCompassClient.findNearestGhost(client, cameraForward);
+        Creeper ghost = GhostTracerClient.findNearestGhost(client, cameraForward);
         if (ghost == null) {
             return;
         }
@@ -53,13 +53,13 @@ public abstract class LevelRendererMixin {
 
         double verticalFov = Math.toRadians(client.options.fov().get());
         double pixelScale = Math.tan(verticalFov / 2.0)
-                * GhostCompassClient.getLineWidthPixels()
+                * GhostTracerClient.getLineWidthPixels()
                 / Math.max(1, client.getWindow().getHeight());
         double startHalfWidth = Math.max(0.001, Math.max(0.1, start.dot(cameraForward)) * pixelScale);
         double endHalfWidth = Math.max(0.001, Math.max(0.1, end.dot(cameraForward)) * pixelScale);
         Vec3 startOffset = side.scale(startHalfWidth);
         Vec3 endOffset = side.scale(endHalfWidth);
-        int color = GhostCompassClient.getLineColor();
+        int color = GhostTracerClient.getLineColor();
 
         collector.submitCustomGeometry(new PoseStack(), RenderTypes.debugQuads(), (pose, vertices) -> {
             addVertex(vertices, pose, start.subtract(startOffset), color);
