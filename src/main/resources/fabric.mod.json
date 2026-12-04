@@ -10,6 +10,7 @@
   "entrypoints": {
     "client": ["dev.oxyge.ghostcompass.GhostCompassClient"]
   },
+  "mixins": ["ghost_compass.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.2",
     "fabric-api": "*",
