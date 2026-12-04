@@ -15,19 +15,32 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Properties;
 
 public final class GhostCompassClient implements ClientModInitializer {
     private static final double SEARCH_RADIUS = 512.0;
-    private static final double MAX_VERTICAL_DIFFERENCE = 4.0;
     private static final int DEFAULT_LINE_COLOR = 0xFF40E8FF;
+    private static final float DEFAULT_LINE_WIDTH_PIXELS = 3.0F;
+    private static final double DEFAULT_MAX_VERTICAL_DIFFERENCE = 4.0;
+    private static final float MIN_LINE_WIDTH_PIXELS = 1.0F;
+    private static final float MAX_LINE_WIDTH_PIXELS = 8.0F;
+    private static final double MIN_MAX_VERTICAL_DIFFERENCE = 0.5;
+    private static final double MAX_MAX_VERTICAL_DIFFERENCE = 10.0;
     private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-compass.properties");
     private static volatile int lineColor = DEFAULT_LINE_COLOR;
+    private static volatile float lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
+    private static volatile double maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
 
     @Override
     public void onInitializeClient() {
-        loadLineColor();
+        loadSettings();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("ghostcompass")
+                        .executes(context -> {
+                            Minecraft client = context.getSource().getClient();
+                            client.setScreen(new GhostCompassSettingsScreen(client.screen));
+                            return 1;
+                        })
                         .then(ClientCommands.literal("color")
                                 .executes(context -> {
                                     context.getSource().sendFeedback(Component.literal(
@@ -58,7 +71,7 @@ public final class GhostCompassClient implements ClientModInitializer {
                 searchArea,
                 candidate -> candidate.isAlive()
                         && candidate.getY() < 100.0
-                        && Math.abs(candidate.getY() - player.getY()) < MAX_VERTICAL_DIFFERENCE
+                        && Math.abs(candidate.getY() - player.getY()) < maxVerticalDifference
         )) {
             double distanceSquared = player.distanceToSqr(creeper);
             if (distanceSquared < nearestDistanceSquared) {
@@ -74,48 +87,116 @@ public final class GhostCompassClient implements ClientModInitializer {
         return lineColor;
     }
 
-    private static int setLineColor(net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source, String input) {
+    public static float getLineWidthPixels() {
+        return lineWidthPixels;
+    }
+
+    public static double getMaxVerticalDifference() {
+        return maxVerticalDifference;
+    }
+
+    public static String formatLineColor() {
+        return "#" + formatColor(lineColor);
+    }
+
+    public static boolean isValidLineColorHex(String input) {
         String hex = input.startsWith("#") ? input.substring(1) : input;
-        if (!hex.matches("(?i)[0-9a-f]{6}")) {
+        return hex.matches("(?i)[0-9a-f]{6}");
+    }
+
+    public static boolean setLineColorHex(String input) {
+        String hex = input.startsWith("#") ? input.substring(1) : input;
+        if (!isValidLineColorHex(input)) {
+            return false;
+        }
+        lineColor = 0xFF000000 | Integer.parseInt(hex, 16);
+        return saveSettings();
+    }
+
+    public static boolean setLineWidthPixels(float value) {
+        lineWidthPixels = Math.clamp(value, MIN_LINE_WIDTH_PIXELS, MAX_LINE_WIDTH_PIXELS);
+        return saveSettings();
+    }
+
+    public static boolean setMaxVerticalDifference(double value) {
+        maxVerticalDifference = Math.clamp(value, MIN_MAX_VERTICAL_DIFFERENCE, MAX_MAX_VERTICAL_DIFFERENCE);
+        return saveSettings();
+    }
+
+    private static int setLineColor(net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source, String input) {
+        if (!isValidLineColorHex(input)) {
             source.sendError(Component.literal("Use a six-digit RGB color, for example /ghostcompass color #40E8FF"));
             return 0;
         }
-
-        int rgb;
-        try {
-            rgb = Integer.parseInt(hex, 16);
-        } catch (NumberFormatException exception) {
-            source.sendError(Component.literal("Invalid color. Use a six-digit RGB value such as #40E8FF."));
+        if (!setLineColorHex(input)) {
+            source.sendError(Component.literal("The color changed, but saving the config failed."));
             return 0;
         }
-
-        lineColor = 0xFF000000 | rgb;
-        try {
-            Files.createDirectories(CONFIG_FILE.getParent());
-            Files.writeString(CONFIG_FILE, "lineColor=#" + formatColor(lineColor) + System.lineSeparator());
-        } catch (IOException exception) {
-            source.sendError(Component.literal("Color changed for this session, but saving the config failed."));
-            return 0;
-        }
-
-        source.sendFeedback(Component.literal("Ghost Compass line color set to #" + formatColor(lineColor)));
+        source.sendFeedback(Component.literal("Ghost Compass line color set to " + formatLineColor()));
         return 1;
     }
 
-    private static void loadLineColor() {
+    private static void loadSettings() {
         if (!Files.exists(CONFIG_FILE)) {
             return;
         }
         try {
-            String value = Files.readString(CONFIG_FILE).trim();
-            if (value.startsWith("lineColor=")) {
-                String hex = value.substring("lineColor=".length()).trim().replace("#", "");
-                if (hex.matches("(?i)[0-9a-f]{6}")) {
-                    lineColor = 0xFF000000 | Integer.parseInt(hex, 16);
-                }
+            Properties properties = new Properties();
+            try (var reader = Files.newBufferedReader(CONFIG_FILE)) {
+                properties.load(reader);
             }
-        } catch (IOException | NumberFormatException ignored) {
+            String hex = properties.getProperty("lineColor", "").trim().replace("#", "");
+            if (hex.matches("(?i)[0-9a-f]{6}")) {
+                lineColor = 0xFF000000 | Integer.parseInt(hex, 16);
+            }
+            lineWidthPixels = parseFloat(
+                    properties.getProperty("lineWidthPixels"),
+                    DEFAULT_LINE_WIDTH_PIXELS,
+                    MIN_LINE_WIDTH_PIXELS,
+                    MAX_LINE_WIDTH_PIXELS
+            );
+            maxVerticalDifference = parseDouble(
+                    properties.getProperty("maxVerticalDifference"),
+                    DEFAULT_MAX_VERTICAL_DIFFERENCE,
+                    MIN_MAX_VERTICAL_DIFFERENCE,
+                    MAX_MAX_VERTICAL_DIFFERENCE
+            );
+        } catch (IOException ignored) {
             lineColor = DEFAULT_LINE_COLOR;
+            lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
+            maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
+        }
+    }
+
+    private static float parseFloat(String value, float defaultValue, float minimum, float maximum) {
+        try {
+            return Math.clamp(Float.parseFloat(value), minimum, maximum);
+        } catch (NumberFormatException | NullPointerException ignored) {
+            return defaultValue;
+        }
+    }
+
+    private static double parseDouble(String value, double defaultValue, double minimum, double maximum) {
+        try {
+            return Math.clamp(Double.parseDouble(value), minimum, maximum);
+        } catch (NumberFormatException | NullPointerException ignored) {
+            return defaultValue;
+        }
+    }
+
+    private static boolean saveSettings() {
+        Properties properties = new Properties();
+        properties.setProperty("lineColor", formatLineColor());
+        properties.setProperty("lineWidthPixels", Float.toString(lineWidthPixels));
+        properties.setProperty("maxVerticalDifference", Double.toString(maxVerticalDifference));
+        try {
+            Files.createDirectories(CONFIG_FILE.getParent());
+            try (var writer = Files.newBufferedWriter(CONFIG_FILE)) {
+                properties.store(writer, "Ghost Compass settings");
+            }
+            return true;
+        } catch (IOException ignored) {
+            return false;
         }
     }
 

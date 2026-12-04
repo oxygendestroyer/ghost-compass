@@ -18,8 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
-    private static final float GHOST_COMPASS$LINE_WIDTH_PIXELS = 3.0F;
-
     @Inject(method = "submitEntities", at = @At("TAIL"))
     private void ghostCompass$renderTracer(
             PoseStack poseStack,
@@ -55,7 +53,7 @@ public abstract class LevelRendererMixin {
 
         double verticalFov = Math.toRadians(client.options.fov().get());
         double pixelScale = Math.tan(verticalFov / 2.0)
-                * GHOST_COMPASS$LINE_WIDTH_PIXELS
+                * GhostCompassClient.getLineWidthPixels()
                 / Math.max(1, client.getWindow().getHeight());
         double startHalfWidth = Math.max(0.001, Math.max(0.1, start.dot(cameraForward)) * pixelScale);
         double endHalfWidth = Math.max(0.001, Math.max(0.1, end.dot(cameraForward)) * pixelScale);
