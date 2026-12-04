@@ -14,7 +14,7 @@ Install the resulting JAR in the instance's `mods` folder. Fabric Loader and Fab
 - The tracer is rendered in world space and remains visible through blocks.
 - Ghost selection uses distance with a view-angle preference, so ghosts in front are usually chosen first; ghosts behind the player remain eligible when they score better.
 - Type `/ghostcompass` in chat or click the Mod Menu config button to open the settings screen.
-- Change the line color (with a live color swatch), screen-space width (1–8 px), maximum vertical distance (0.5–10 blocks), and view-angle weight (0–6) from the settings screen. Numeric values can be typed directly or adjusted with the buttons. A weight of 0 uses distance only. Values are saved to `config/ghost-compass.properties`.
+- Change the line color (with a live color swatch), screen-space width (1–8 px), maximum vertical distance (0.5–10 blocks), and view-angle weight (0–6) from the English settings screen. Values apply and save automatically as you type or use the adjustment buttons. A weight of 0 uses distance only. Settings are saved to `config/ghost-compass.properties`.
 - The chat commands `/ghostcompass color #40E8FF` and `/ghostcompass color` remain available as quick color controls.
 - World-space rendering follows the Dragon Tracer approach observed in NoammAddons 1.3.2.
 - The source uses a fresh implementation of the observed target criteria; no Nofrills source code is included.

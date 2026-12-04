@@ -47,14 +47,14 @@ public final class GhostCompassClient implements ClientModInitializer {
             }
 
             Minecraft client = Minecraft.getInstance();
-            client.setScreen(new GhostCompassSettingsScreen(client.screen));
+            client.execute(() -> client.setScreen(new GhostCompassSettingsScreen(null)));
             return false;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("ghostcompass")
                         .executes(context -> {
                             Minecraft client = context.getSource().getClient();
-                            client.setScreen(new GhostCompassSettingsScreen(client.screen));
+                            client.execute(() -> client.setScreen(new GhostCompassSettingsScreen(null)));
                             return 1;
                         })
                         .then(ClientCommands.literal("color")
