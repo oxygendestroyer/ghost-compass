@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ghost_compass",
   "version": "${version}",
-  "name": "Ghost Compass",
+  "name": "Ghost Tracer",
   "description": "Configurable tracer to the nearest Dwarven Mines Ghost.",
   "authors": ["kbalt"],
   "license": "MIT",

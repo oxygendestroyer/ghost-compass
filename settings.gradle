@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'ghost-compass'
+rootProject.name = 'ghost-tracer'

@@ -20,7 +20,7 @@ public final class GhostCompassSettingsScreen extends Screen {
     private EditBox angleWeightInput;
 
     public GhostCompassSettingsScreen(Screen parent) {
-        super(Component.literal("Ghost Compass Settings"));
+        super(Component.literal("Ghost Tracer Settings"));
         this.parent = parent;
     }
 
@@ -28,7 +28,7 @@ public final class GhostCompassSettingsScreen extends Screen {
     protected void init() {
         int center = width / 2;
         colorInput = addRenderableWidget(new EditBox(
-                font, center - 121, 71, 125, 20, Component.literal("Line color (#RRGGBB)")
+                font, center - 77, 71, 125, 20, Component.literal("Line color (#RRGGBB)")
         ));
         colorInput.setMaxLength(7);
         colorInput.setHint(Component.literal("#RRGGBB"));
@@ -40,7 +40,7 @@ public final class GhostCompassSettingsScreen extends Screen {
         });
 
         lineWidthInput = addRenderableWidget(new EditBox(
-                font, center - 91, 132, 100, 20, Component.literal("Pixels")
+                font, center - 51, 132, 100, 20, Component.literal("Pixels")
         ));
         lineWidthInput.setMaxLength(5);
         setLineWidthInputValue();
@@ -51,12 +51,12 @@ public final class GhostCompassSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustLineWidth(-WIDTH_STEP))
-                .bounds(center - 130, 132, 32, 20).build());
+                .bounds(center - 90, 132, 32, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustLineWidth(WIDTH_STEP))
-                .bounds(center + 17, 132, 32, 20).build());
+                .bounds(center + 57, 132, 32, 20).build());
 
         yDifferenceInput = addRenderableWidget(new EditBox(
-                font, center - 91, 211, 100, 20, Component.literal("Blocks")
+                font, center - 51, 211, 100, 20, Component.literal("Blocks")
         ));
         yDifferenceInput.setMaxLength(6);
         setYDifferenceInputValue();
@@ -67,12 +67,12 @@ public final class GhostCompassSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustYDifference(-HEIGHT_STEP))
-                .bounds(center - 130, 211, 32, 20).build());
+                .bounds(center - 90, 211, 32, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustYDifference(HEIGHT_STEP))
-                .bounds(center + 17, 211, 32, 20).build());
+                .bounds(center + 57, 211, 32, 20).build());
 
         angleWeightInput = addRenderableWidget(new EditBox(
-                font, center - 91, 290, 100, 20, Component.literal("Weight")
+                font, center - 51, 290, 100, 20, Component.literal("Weight")
         ));
         angleWeightInput.setMaxLength(6);
         setAngleWeightInputValue();
@@ -83,9 +83,9 @@ public final class GhostCompassSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustAngleWeight(-ANGLE_WEIGHT_STEP))
-                .bounds(center - 130, 290, 32, 20).build());
+                .bounds(center - 90, 290, 32, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustAngleWeight(ANGLE_WEIGHT_STEP))
-                .bounds(center + 17, 290, 32, 20).build());
+                .bounds(center + 57, 290, 32, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
                 .bounds(center - 100, height - 34, 200, 20)
@@ -135,8 +135,8 @@ public final class GhostCompassSettingsScreen extends Screen {
 
         int center = width / 2;
         graphics.centeredText(font, Component.literal("Line color"), center, 53, 0xFFFFFFFF);
-        graphics.fill(center + 12, 71, center + 32, 91, GhostCompassClient.getLineColor());
-        graphics.outline(center + 11, 70, 22, 22, 0xFFFFFFFF);
+        graphics.fill(center + 56, 71, center + 76, 91, GhostCompassClient.getLineColor());
+        graphics.outline(center + 55, 70, 22, 22, 0xFFFFFFFF);
 
         graphics.centeredText(font, Component.literal("Line width (px)"), center, 115, 0xFFFFFFFF);
         graphics.centeredText(font, Component.literal("Maximum player-to-ghost Y difference (blocks)"), center, 194, 0xFFFFFFFF);

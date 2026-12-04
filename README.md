@@ -1,4 +1,4 @@
-# Ghost Compass
+# Ghost Tracer
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft 26.1.2. In the Dwarven Mines, it finds the nearest live Creeper below Y=100 within the configurable vertical distance from the player (4 blocks by default). It draws a smooth 3D tracer with a constant screen-space width from just in front of the camera to the Ghost. The target check follows the behavior observed in Nofrills 0.4.15's Ghost Vision class.
 

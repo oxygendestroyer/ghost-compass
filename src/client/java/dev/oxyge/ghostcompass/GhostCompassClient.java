@@ -60,7 +60,7 @@ public final class GhostCompassClient implements ClientModInitializer {
                         .then(ClientCommands.literal("color")
                                 .executes(context -> {
                                     context.getSource().sendFeedback(Component.literal(
-                                            "Ghost Compass line color: #" + formatColor(lineColor)
+                                            "Ghost Tracer line color: #" + formatColor(lineColor)
                                                     + " (change with /ghostcompass color #RRGGBB)"
                                     ));
                                     return 1;
@@ -165,7 +165,7 @@ public final class GhostCompassClient implements ClientModInitializer {
             source.sendError(Component.literal("The color changed, but saving the config failed."));
             return 0;
         }
-        source.sendFeedback(Component.literal("Ghost Compass line color set to " + formatLineColor()));
+        source.sendFeedback(Component.literal("Ghost Tracer line color set to " + formatLineColor()));
         return 1;
     }
 
@@ -233,7 +233,7 @@ public final class GhostCompassClient implements ClientModInitializer {
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
             try (var writer = Files.newBufferedWriter(CONFIG_FILE)) {
-                properties.store(writer, "Ghost Compass settings");
+                properties.store(writer, "Ghost Tracer settings");
             }
             return true;
         } catch (IOException ignored) {
