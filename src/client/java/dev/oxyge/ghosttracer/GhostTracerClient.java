@@ -16,15 +16,12 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
 public final class GhostTracerClient implements ClientModInitializer {
     private static final double SEARCH_RADIUS = 512.0;
-    private static final int[] DEFAULT_LINE_COLORS = {0xFF007A89, 0xFF20B9CE, 0xFF40E8FF};
+    private static final int DEFAULT_LINE_COLOR = 0xFF40E8FF;
     private static final float DEFAULT_LINE_WIDTH_PIXELS = 3.0F;
     private static final double DEFAULT_MAX_VERTICAL_DIFFERENCE = 4.0;
     private static final double DEFAULT_VIEW_ANGLE_WEIGHT = 3.0;
@@ -36,7 +33,7 @@ public final class GhostTracerClient implements ClientModInitializer {
     private static final double MAX_VIEW_ANGLE_WEIGHT = 6.0;
     private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-tracer.properties");
     private static final Path LEGACY_CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("ghost-compass.properties");
-    private static volatile int[] lineColors = DEFAULT_LINE_COLORS.clone();
+    private static volatile int lineColor = DEFAULT_LINE_COLOR;
     private static volatile float lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
     private static volatile double maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
     private static volatile double viewAngleWeight = DEFAULT_VIEW_ANGLE_WEIGHT;
@@ -64,11 +61,8 @@ public final class GhostTracerClient implements ClientModInitializer {
                         .then(ClientCommands.literal("color")
                                 .executes(context -> {
                                     context.getSource().sendFeedback(Component.literal(
-                                            "Ghost Tracer colors (nearest to farthest): #"
-                                                    + formatColor(lineColors[0]) + ", #"
-                                                    + formatColor(lineColors[1]) + ", #"
-                                                    + formatColor(lineColors[2])
-                                                    + " (set all with /ghosttracer color #RRGGBB)"
+                                            "Ghost Tracer line color: #" + formatColor(lineColor)
+                                                    + " (change with /ghosttracer color #RRGGBB)"
                                     ));
                                     return 1;
                                 })
@@ -79,16 +73,17 @@ public final class GhostTracerClient implements ClientModInitializer {
                                         ))))));
     }
 
-    public static List<Creeper> findGhosts(Minecraft client, Vec3 viewDirection) {
+    public static Creeper findNearestGhost(Minecraft client, Vec3 viewDirection) {
         if (client.player == null || client.level == null || !isInDwarvenMines(client)) {
-            return List.of();
+            return null;
         }
 
         var player = client.player;
         Vec3 playerEye = player.getEyePosition();
         Vec3 normalizedView = viewDirection.normalize();
         AABB searchArea = player.getBoundingBox().inflate(SEARCH_RADIUS);
-        List<GhostCandidate> candidates = new ArrayList<>();
+        Creeper nearest = null;
+        double nearestScore = Double.POSITIVE_INFINITY;
 
         for (Creeper creeper : client.level.getEntitiesOfClass(
                 Creeper.class,
@@ -104,21 +99,17 @@ public final class GhostTracerClient implements ClientModInitializer {
                     : Math.clamp(normalizedView.dot(toGhost.normalize()), -1.0, 1.0);
             double offViewPenalty = (1.0 - alignment) * 0.5;
             double score = distanceSquared * (1.0 + viewAngleWeight * offViewPenalty);
-            candidates.add(new GhostCandidate(creeper, score));
+            if (score < nearestScore) {
+                nearest = creeper;
+                nearestScore = score;
+            }
         }
 
-        return candidates.stream()
-                .sorted(Comparator.comparingDouble(GhostCandidate::score))
-                .limit(3)
-                .sorted(Comparator.comparingDouble(candidate -> player.distanceToSqr(candidate.creeper())))
-                .map(GhostCandidate::creeper)
-                .toList();
+        return nearest;
     }
 
-    private record GhostCandidate(Creeper creeper, double score) {}
-
-    public static int getLineColor(int rank) {
-        return lineColors[Math.clamp(rank, 0, 2)];
+    public static int getLineColor() {
+        return lineColor;
     }
 
     public static float getLineWidthPixels() {
@@ -133,8 +124,8 @@ public final class GhostTracerClient implements ClientModInitializer {
         return viewAngleWeight;
     }
 
-    public static String formatLineColor(int rank) {
-        return "#" + formatColor(getLineColor(rank));
+    public static String formatLineColor() {
+        return "#" + formatColor(lineColor);
     }
 
     public static boolean isValidLineColorHex(String input) {
@@ -142,24 +133,12 @@ public final class GhostTracerClient implements ClientModInitializer {
         return hex.matches("(?i)[0-9a-f]{6}");
     }
 
-    public static boolean setLineColorHex(int rank, String input) {
+    public static boolean setLineColorHex(String input) {
         String hex = input.startsWith("#") ? input.substring(1) : input;
         if (!isValidLineColorHex(input)) {
             return false;
         }
-        int[] updated = lineColors.clone();
-        updated[Math.clamp(rank, 0, 2)] = 0xFF000000 | Integer.parseInt(hex, 16);
-        lineColors = updated;
-        return saveSettings();
-    }
-
-    public static boolean setAllLineColorsHex(String input) {
-        String hex = input.startsWith("#") ? input.substring(1) : input;
-        if (!isValidLineColorHex(input)) {
-            return false;
-        }
-        int color = 0xFF000000 | Integer.parseInt(hex, 16);
-        lineColors = new int[]{color, color, color};
+        lineColor = 0xFF000000 | Integer.parseInt(hex, 16);
         return saveSettings();
     }
 
@@ -183,11 +162,11 @@ public final class GhostTracerClient implements ClientModInitializer {
             source.sendError(Component.literal("Use a six-digit RGB color, for example /ghosttracer color #40E8FF"));
             return 0;
         }
-        if (!setAllLineColorsHex(input)) {
+        if (!setLineColorHex(input)) {
             source.sendError(Component.literal("The color changed, but saving the config failed."));
             return 0;
         }
-        source.sendFeedback(Component.literal("All Ghost Tracer colors set to " + formatLineColor(0)));
+        source.sendFeedback(Component.literal("Ghost Tracer line color set to " + formatLineColor()));
         return 1;
     }
 
@@ -201,17 +180,10 @@ public final class GhostTracerClient implements ClientModInitializer {
             try (var reader = Files.newBufferedReader(settingsFile)) {
                 properties.load(reader);
             }
-            String legacyHex = properties.getProperty("lineColor", "").trim().replace("#", "");
-            String[] colorKeys = {"lineColorNearest", "lineColorMiddle", "lineColorFarthest"};
-            int[] loadedColors = DEFAULT_LINE_COLORS.clone();
-            for (int i = 0; i < colorKeys.length; i++) {
-                String fallback = i == 2 ? legacyHex : "";
-                String hex = properties.getProperty(colorKeys[i], fallback).trim().replace("#", "");
-                if (hex.matches("(?i)[0-9a-f]{6}")) {
-                    loadedColors[i] = 0xFF000000 | Integer.parseInt(hex, 16);
-                }
+            String hex = properties.getProperty("lineColor", "").trim().replace("#", "");
+            if (hex.matches("(?i)[0-9a-f]{6}")) {
+                lineColor = 0xFF000000 | Integer.parseInt(hex, 16);
             }
-            lineColors = loadedColors;
             lineWidthPixels = parseFloat(
                     properties.getProperty("lineWidthPixels"),
                     DEFAULT_LINE_WIDTH_PIXELS,
@@ -231,7 +203,7 @@ public final class GhostTracerClient implements ClientModInitializer {
                     MAX_VIEW_ANGLE_WEIGHT
             );
         } catch (IOException ignored) {
-            lineColors = DEFAULT_LINE_COLORS.clone();
+            lineColor = DEFAULT_LINE_COLOR;
             lineWidthPixels = DEFAULT_LINE_WIDTH_PIXELS;
             maxVerticalDifference = DEFAULT_MAX_VERTICAL_DIFFERENCE;
             viewAngleWeight = DEFAULT_VIEW_ANGLE_WEIGHT;
@@ -256,9 +228,7 @@ public final class GhostTracerClient implements ClientModInitializer {
 
     private static boolean saveSettings() {
         Properties properties = new Properties();
-        properties.setProperty("lineColorNearest", formatLineColor(0));
-        properties.setProperty("lineColorMiddle", formatLineColor(1));
-        properties.setProperty("lineColorFarthest", formatLineColor(2));
+        properties.setProperty("lineColor", formatLineColor());
         properties.setProperty("lineWidthPixels", Float.toString(lineWidthPixels));
         properties.setProperty("maxVerticalDifference", Double.toString(maxVerticalDifference));
         properties.setProperty("viewAngleWeight", Double.toString(viewAngleWeight));
