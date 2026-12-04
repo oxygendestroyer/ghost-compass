@@ -9,15 +9,18 @@ import net.minecraft.network.chat.Component;
 import java.util.Locale;
 
 public final class GhostTracerSettingsScreen extends Screen {
+    private static final int MAX_LINE_COUNT = 10;
     private static final float WIDTH_STEP = 0.5F;
     private static final double HEIGHT_STEP = 0.5;
     private static final double ANGLE_WEIGHT_STEP = 0.5;
 
     private final Screen parent;
-    private final EditBox[] colorInputs = new EditBox[3];
+    private final EditBox[] colorInputs = new EditBox[MAX_LINE_COUNT];
+    private EditBox lineCountInput;
     private EditBox lineWidthInput;
     private EditBox yDifferenceInput;
     private EditBox angleWeightInput;
+    private boolean suppressInputUpdates;
 
     public GhostTracerSettingsScreen(Screen parent) {
         super(Component.literal("Ghost Tracer Settings"));
@@ -27,26 +30,50 @@ public final class GhostTracerSettingsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        String[] colorLabels = {"Nearest", "2nd nearest", "3rd nearest"};
-        int[] colorRows = {59, 88, 117};
-        for (int i = 0; i < colorInputs.length; i++) {
+        lineCountInput = addRenderableWidget(new EditBox(
+                font, center - 50, 36, 100, 20, Component.literal("Number of tracer lines")
+        ));
+        lineCountInput.setMaxLength(2);
+        lineCountInput.setValue(Integer.toString(GhostTracerClient.getLineCount()));
+        lineCountInput.setResponder(value -> {
+            try {
+                int count = Integer.parseInt(value.trim());
+                if (count >= 1 && count <= MAX_LINE_COUNT) {
+                    GhostTracerClient.setLineCount(count);
+                    updateColorInputs();
+                }
+            } catch (NumberFormatException ignored) {
+                // Keep the current setting while the user edits the number.
+            }
+        });
+        addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustLineCount(-1))
+                .bounds(center - 86, 36, 28, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustLineCount(1))
+                .bounds(center + 58, 36, 28, 20).build());
+
+        for (int i = 0; i < MAX_LINE_COUNT; i++) {
             final int rank = i;
+            int columnCenter = center + (i < 5 ? -122 : 122);
+            int row = i % 5;
+            int y = 80 + row * 23;
             EditBox colorInput = addRenderableWidget(new EditBox(
-                    font, center - 82, colorRows[i], 125, 20, Component.literal(colorLabels[i] + " line color")
+                    font, columnCenter - 45, y, 120, 20, Component.literal(colorLabel(i) + " line color")
             ));
             colorInputs[i] = colorInput;
             colorInput.setMaxLength(7);
             colorInput.setHint(Component.literal("#RRGGBB"));
             colorInput.setValue(GhostTracerClient.formatLineColor(i));
             colorInput.setResponder(value -> {
-                if (GhostTracerClient.isValidLineColorHex(value)) {
+                if (!suppressInputUpdates && rank < GhostTracerClient.getLineCount()
+                        && GhostTracerClient.isValidLineColorHex(value)) {
                     GhostTracerClient.setLineColorHex(rank, value);
                 }
             });
+            colorInput.visible = i < GhostTracerClient.getLineCount();
         }
 
         lineWidthInput = addRenderableWidget(new EditBox(
-                font, center - 51, 185, 100, 20, Component.literal("Pixels")
+                font, center - 51, 226, 100, 20, Component.literal("Pixels")
         ));
         lineWidthInput.setMaxLength(5);
         setLineWidthInputValue();
@@ -57,12 +84,12 @@ public final class GhostTracerSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustLineWidth(-WIDTH_STEP))
-                .bounds(center - 90, 185, 32, 20).build());
+                .bounds(center - 90, 226, 32, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustLineWidth(WIDTH_STEP))
-                .bounds(center + 57, 185, 32, 20).build());
+                .bounds(center + 57, 226, 32, 20).build());
 
         yDifferenceInput = addRenderableWidget(new EditBox(
-                font, center - 51, 255, 100, 20, Component.literal("Blocks")
+                font, center - 51, 291, 100, 20, Component.literal("Blocks")
         ));
         yDifferenceInput.setMaxLength(6);
         setYDifferenceInputValue();
@@ -73,12 +100,12 @@ public final class GhostTracerSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustYDifference(-HEIGHT_STEP))
-                .bounds(center - 90, 255, 32, 20).build());
+                .bounds(center - 90, 291, 32, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustYDifference(HEIGHT_STEP))
-                .bounds(center + 57, 255, 32, 20).build());
+                .bounds(center + 57, 291, 32, 20).build());
 
         angleWeightInput = addRenderableWidget(new EditBox(
-                font, center - 51, 325, 100, 20, Component.literal("Weight")
+                font, center - 51, 356, 100, 20, Component.literal("Weight")
         ));
         angleWeightInput.setMaxLength(6);
         setAngleWeightInputValue();
@@ -89,14 +116,42 @@ public final class GhostTracerSettingsScreen extends Screen {
             }
         });
         addRenderableWidget(Button.builder(Component.literal("−"), button -> adjustAngleWeight(-ANGLE_WEIGHT_STEP))
-                .bounds(center - 90, 325, 32, 20).build());
+                .bounds(center - 90, 356, 32, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+"), button -> adjustAngleWeight(ANGLE_WEIGHT_STEP))
-                .bounds(center + 57, 325, 32, 20).build());
+                .bounds(center + 57, 356, 32, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
                 .bounds(center - 100, height - 34, 200, 20)
                 .build());
-        setInitialFocus(colorInputs[0]);
+        setInitialFocus(lineCountInput);
+    }
+
+    private void adjustLineCount(int amount) {
+        GhostTracerClient.setLineCount(GhostTracerClient.getLineCount() + amount);
+        suppressInputUpdates = true;
+        lineCountInput.setValue(Integer.toString(GhostTracerClient.getLineCount()));
+        suppressInputUpdates = false;
+        updateColorInputs();
+    }
+
+    private void updateColorInputs() {
+        suppressInputUpdates = true;
+        for (int i = 0; i < colorInputs.length; i++) {
+            colorInputs[i].visible = i < GhostTracerClient.getLineCount();
+            if (colorInputs[i].visible) {
+                colorInputs[i].setValue(GhostTracerClient.formatLineColor(i));
+            }
+        }
+        suppressInputUpdates = false;
+    }
+
+    private static String colorLabel(int rank) {
+        return switch (rank) {
+            case 0 -> "Nearest";
+            case 1 -> "2nd nearest";
+            case 2 -> "3rd nearest";
+            default -> (rank + 1) + "th nearest";
+        };
     }
 
     private void adjustLineWidth(float amount) {
@@ -140,18 +195,19 @@ public final class GhostTracerSettingsScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         int center = width / 2;
-        graphics.centeredText(font, Component.literal("Tracer colors (nearest to farthest; darker = closer)"), center, 40, 0xFFFFFFFF);
-        String[] colorLabels = {"Nearest", "2nd nearest", "3rd nearest"};
-        int[] colorRows = {59, 88, 117};
-        for (int i = 0; i < colorRows.length; i++) {
-            graphics.centeredText(font, Component.literal(colorLabels[i]), center - 126, colorRows[i] + 6, 0xFFFFFFFF);
-            graphics.fill(center + 50, colorRows[i], center + 70, colorRows[i] + 20, GhostTracerClient.getLineColor(i));
-            graphics.outline(center + 49, colorRows[i] - 1, 22, 22, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal("Number of tracer lines (1–10)"), center, 20, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal("Tracer colors (nearest first)"), center, 63, 0xFFFFFFFF);
+        for (int i = 0; i < GhostTracerClient.getLineCount(); i++) {
+            int columnCenter = center + (i < 5 ? -122 : 122);
+            int y = 80 + (i % 5) * 23;
+            graphics.centeredText(font, Component.literal(colorLabel(i)), columnCenter - 78, y + 6, 0xFFFFFFFF);
+            graphics.fill(columnCenter + 83, y, columnCenter + 103, y + 20, GhostTracerClient.getLineColor(i));
+            graphics.outline(columnCenter + 82, y - 1, 22, 22, 0xFFFFFFFF);
         }
 
-        graphics.centeredText(font, Component.literal("Line width (px)"), center, 167, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal("Maximum player-to-ghost Y difference (blocks)"), center, 237, 0xFFFFFFFF);
-        graphics.centeredText(font, Component.literal("View-angle weight: 0 = distance only; higher values favor ghosts ahead"), center, 307, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal("Line width (px)"), center, 208, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal("Maximum player-to-ghost Y difference (blocks)"), center, 273, 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal("View-angle weight: 0 = distance only; higher values favor ghosts ahead"), center, 338, 0xFFFFFFFF);
     }
 
     @Override
