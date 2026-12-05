@@ -4,7 +4,7 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft 26.1.2. In the Dwarve
 
 ## Build
 
-Use JDK 25 and run `gradlew.bat build`. The distributable JAR will be in `build/libs/`.
+Use JDK 25 and run `gradlew.bat build` for Minecraft 26.1.2. Run `build-mc26.2.ps1` for the separate Minecraft 26.2 build. The JARs will be in `build/libs/`.
 
 Install the resulting JAR in the instance's `mods` folder. Fabric Loader and Fabric API are required.
 

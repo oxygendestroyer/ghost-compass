@@ -145,6 +145,6 @@ public final class GhostTracerSettingsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        MinecraftScreenCompat.setScreen(minecraft, parent);
     }
 }

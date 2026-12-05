@@ -1,6 +1,7 @@
 package dev.oxyge.ghosttracer.mixin;
 
 import dev.oxyge.ghosttracer.GhostTracerClient;
+import dev.oxyge.ghosttracer.MinecraftScreenCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -26,7 +27,7 @@ public abstract class LevelRendererMixin {
             CallbackInfo ci
     ) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.level == null || client.screen != null) {
+        if (client.player == null || client.level == null || MinecraftScreenCompat.hasScreen(client)) {
             return;
         }
 

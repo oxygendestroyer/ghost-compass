@@ -48,14 +48,14 @@ public final class GhostTracerClient implements ClientModInitializer {
             }
 
             Minecraft client = Minecraft.getInstance();
-            client.execute(() -> client.setScreen(new GhostTracerSettingsScreen(null)));
+            client.execute(() -> MinecraftScreenCompat.setScreen(client, new GhostTracerSettingsScreen(null)));
             return false;
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("ghosttracer")
                         .executes(context -> {
                             Minecraft client = context.getSource().getClient();
-                            client.execute(() -> client.setScreen(new GhostTracerSettingsScreen(null)));
+                            client.execute(() -> MinecraftScreenCompat.setScreen(client, new GhostTracerSettingsScreen(null)));
                             return 1;
                         })
                         .then(ClientCommands.literal("color")
